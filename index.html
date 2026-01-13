@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>VEX FARM</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<style>
+body{
+  margin:0;
+  font-family:Arial, sans-serif;
+  background:#0b0f17;
+  color:#e6eefc;
+}
+header{
+  background:#121a27;
+  padding:15px;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+button{
+  padding:8px 12px;
+  background:#1e2a44;
+  color:#fff;
+  border:none;
+  border-radius:6px;
+  cursor:pointer;
+}
+button.active{background:#3b6cff;}
+main{padding:20px;max-width:900px;margin:auto;}
+.card{
+  background:#121a27;
+  padding:15px;
+  border-radius:10px;
+  margin-bottom:20px;
+}
+input,select{
+  width:100%;
+  padding:8px;
+  margin-top:4px;
+  border-radius:6px;
+  border:none;
+}
+.list{margin-top:10px;}
+.item{
+  background:#1a2236;
+  padding:10px;
+  border-radius:8px;
+  margin-bottom:8px;
+}
+.small{color:#8ea0bd;font-size:13px;}
+</style>
+</head>
+
+<body>
+
+<header>
+  <strong>VEX FARM</strong>
+  <div>
+    <button id="btnAdd" class="active">Add Record</button>
+    <button id="btnWeek">Last 7 Days</button>
+  </div>
+</header>
+
+<main>
+
+<!-- ADD -->
+<div id="pageAdd" class="card">
+  <h2>Add Farm Record</h2>
+
+  <label>Date
+    <input type="date" id="dateInput">
+  </label>
+
+  <label>Drop
+    <select id="dropInput">
+      <option>Dragon Helmet</option>
+      <option>Dragon Gauntlets</option>
+      <option>Dragon Boot</option>
+      <option>Dragon Pad</option>
+      <option>Dragon Pauldron</option>
+      <option>Mythril Helmet</option>
+      <option>Mythril Gauntlets</option>
+      <option>Mythril Boot</option>
+      <option>Mythril Pad</option>
+      <option>Mythril Pauldron</option>
+    </select>
+  </label>
+
+  <label>Quantity
+    <input type="number" id="qtyInput" value="1">
+  </label>
+
+  <label>Sold For (manual)
+    <input type="number" id="soldInput" placeholder="500000">
+  </label>
+
+  <label>Players (comma separated)
+    <input type="text" id="playersInput" placeholder="player1, player2">
+  </label>
+
+  <br><br>
+  <button onclick="saveRecord()">Save Record</button>
+
+  <div id="recordList" class="list"></div>
+</div>
+
+<!-- WEEK -->
+<div id="pageWeek" class="card" style="display:none;">
+  <h2>Last 7 Days</h2>
+  <div id="weekList" class="list"></div>
+</div>
+
+</main>
+
+<script>
+const KEY = "vexfarm_records";
+
+function today(){
+  return new Date().toISOString().slice(0,10);
+}
+document.getElementById("dateInput").value = today();
+
+function getRecords(){
+  return JSON.parse(localStorage.getItem(KEY) || "[]");
+}
+function setRecords(r){
+  localStorage.setItem(KEY, JSON.stringify(r));
+}
+
+function saveRecord(){
+  const rec = {
+    id: Date.now(),
+    date: dateInput.value,
+    drop: dropInput.value,
+    qty: Number(qtyInput.value),
+    sold: Number(soldInput.value),
+    players: playersInput.value.split(",").map(p=>p.trim())
+  };
+  const all = getRecords();
+  all.push(rec);
+  setRecords(all);
+  soldInput.value="";
+  playersInput.value="";
+  renderList();
+  alert("record saved");
+}
+
+function renderList(){
+  recordList.innerHTML="";
+  getRecords().forEach(r=>{
+    const per = Math.floor(r.sold / r.players.length);
+    const div=document.createElement("div");
+    div.className="item";
+    div.innerHTML=
+      "<b>"+r.date+"</b> - "+r.drop+
+      "<div class='small'>Players: "+r.players.join(", ")+"</div>"+
+      "<div class='small'>Sold: "+r.sold+" | Per player: "+per+"</div>";
+    recordList.appendChild(div);
+  });
+}
+
+function renderWeek(){
+  weekList.innerHTML="";
+  const now=new Date();
+  getRecords().filter(r=>{
+    const d=new Date(r.date);
+    return (now-d)/(1000*60*60*24)<=7;
+  }).forEach(r=>{
+    const div=document.createElement("div");
+    div.className="item";
+    div.textContent=r.date+" - "+r.drop+" - "+r.sold;
+    weekList.appendChild(div);
+  });
+}
+
+btnAdd.onclick=()=>{
+  pageAdd.style.display="block";
+  pageWeek.style.display="none";
+  btnAdd.classList.add("active");
+  btnWeek.classList.remove("active");
+};
+btnWeek.onclick=()=>{
+  pageAdd.style.display="none";
+  pageWeek.style.display="block";
+  btnWeek.classList.add("active");
+  btnAdd.classList.remove("active");
+  renderWeek();
+};
+
+renderList();
+</script>
+
+</body>
+</html>
